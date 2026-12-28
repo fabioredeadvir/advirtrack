@@ -1,11 +1,12 @@
 import { collection, doc, getDocsFromServer, limit, onSnapshot, onSnapshotsInSync, query, runTransaction } from 'firebase/firestore';
 import { db } from './firebase';
-import { initialTeam, normalizeData, validateBackup } from './storage';
+import { normalizeData, validateBackup } from './storage';
 
 const equipment = collection(db, 'equipamentos');
 const movements = collection(db, 'movimentacoes');
 const team = collection(db, 'equipe');
 const teamRef = doc(team, 'membros');
+const settingsRef = doc(team, 'configuracoes');
 const controlRef = doc(team, 'controle');
 const maximumWrites = 480;
 
@@ -50,7 +51,8 @@ export function subscribeCloud(onData, onStatus) {
     const data = normalizeData({
       items: equipmentDocs.map(entry => ({ ...entry.data(), id: entry.id })),
       movements: movementDocs.map(entry => ({ ...entry.data(), id: entry.id })),
-      team: Array.isArray(members?.names) ? members.names : [...initialTeam],
+      team: Array.isArray(members?.names) ? members.names : [],
+      settings: teamDocs.find(entry => entry.id === 'configuracoes')?.data(),
       nextSequence: control?.nextSequence,
     });
     onData({ data, revision: control?.revision || 0, empty: !equipmentDocs.length && !movementDocs.length && !teamDocs.length, fromCache });
@@ -88,7 +90,7 @@ export async function saveEquipment(item, original, data, revision, audit) {
     let reference;
     let current;
     do {
-      reference = doc(equipment, `ADV-${String(sequence).padStart(3, '0')}`);
+      reference = doc(equipment, `${data.settings.prefix}-${String(sequence).padStart(3, '0')}`);
       current = await transaction.get(reference);
       if (current.exists()) sequence += 1;
     } while (current.exists());
@@ -122,13 +124,24 @@ export async function saveTeam(names, data, revision, audit) {
   checkSize(affected.length + 3);
   return mutate(revision, data.nextSequence, async transaction => {
     const currentTeam = await transaction.get(teamRef);
-    const currentNames = currentTeam.exists() ? currentTeam.data().names : initialTeam;
+    const currentNames = currentTeam.exists() ? currentTeam.data().names : [];
     if (!sameRecord(currentNames, data.team)) throw new Error('A equipe foi alterada em outro dispositivo. Feche a edição e tente novamente.');
     const currentItems = await Promise.all(affected.map(item => transaction.get(doc(equipment, safeId(item.id)))));
     if (currentItems.some((snapshot, index) => !snapshot.exists() || !sameRecord({ ...snapshot.data(), id: snapshot.id }, affected[index]))) throw new Error('Um equipamento foi alterado em outro dispositivo. Tente novamente.');
     transaction.set(teamRef, { names, ...audit });
     affected.forEach(item => transaction.set(doc(equipment, item.id), { ...item, holder: changes.get(item.holder), ...audit }));
     addAudit(transaction, 'Equipe', '', 'Equipe', audit);
+    return {};
+  });
+}
+
+export async function saveSettings(settings, data, revision, audit) {
+  return mutate(revision, data.nextSequence, async transaction => {
+    const current = await transaction.get(settingsRef);
+    const currentSettings = normalizeData({ items: [], movements: [], settings: current.data() }).settings;
+    if (!sameRecord(currentSettings, data.settings)) throw new Error('As configurações foram alteradas em outro dispositivo. Aguarde a sincronização e tente novamente.');
+    transaction.set(settingsRef, settings);
+    addAudit(transaction, 'Configurações', '', 'Preferências do sistema', audit);
     return {};
   });
 }
@@ -176,7 +189,7 @@ export async function importLocal(value, audit) {
   const existingCollections = await Promise.all([equipment, movements, team].map(reference => getDocsFromServer(query(reference, limit(1)))));
   if (existingCollections.some(snapshot => !snapshot.empty)) throw new Error('Já existem registros na nuvem. A importação local foi cancelada sem sobrescrever dados.');
   const data = backupRecords(value);
-  const records = [...data.items.map(item => [doc(equipment, item.id), item]), ...data.movements.map(movement => [doc(movements, movement.id), movement]), [teamRef, { names: data.team }]];
+  const records = [...data.items.map(item => [doc(equipment, item.id), item]), ...data.movements.map(movement => [doc(movements, movement.id), movement]), [teamRef, { names: data.team }], [settingsRef, data.settings]];
   const auditRef = doc(movements);
   if (records.some(([reference]) => reference.path === auditRef.path)) throw new Error('Não foi possível reservar o registro de auditoria. Tente novamente.');
   checkSize(records.length + 2);
@@ -197,13 +210,14 @@ export async function replaceFromBackup(value, current, revision, audit) {
   const movementIds = new Set(data.movements.map(movement => movement.id));
   const removedItems = current.items.filter(item => !itemIds.has(item.id));
   const removedMovements = current.movements.filter(movement => !movementIds.has(movement.id));
-  checkSize(data.items.length + data.movements.length + removedItems.length + removedMovements.length + 3);
+  checkSize(data.items.length + data.movements.length + removedItems.length + removedMovements.length + 4);
   return mutate(revision, Math.max(current.nextSequence, data.nextSequence), async transaction => {
     removedItems.forEach(item => transaction.delete(doc(equipment, safeId(item.id))));
     removedMovements.forEach(movement => transaction.delete(doc(movements, safeId(movement.id))));
     data.items.forEach(item => transaction.set(doc(equipment, item.id), item));
     data.movements.forEach(movement => transaction.set(doc(movements, movement.id), movement));
     transaction.set(teamRef, { names: data.team, ...audit });
+    transaction.set(settingsRef, data.settings);
     addAudit(transaction, 'Restauração de backup', '', 'Backup', audit);
     return {};
   });

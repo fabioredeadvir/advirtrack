@@ -53,11 +53,12 @@ export function MovementForm({ item, team, currentUser, onClose, onSave, saving 
 }
 
 export function TeamForm({ team, onClose, onSave, saving }) {
-  const [names, setNames] = useState(team);
+  const [names, setNames] = useState(team.length ? team : ['']);
   const [error, setError] = useState('');
-  return <Modal title="Editar equipe" subtitle="Personalize os 10 nomes da equipe Rede Advir." onClose={onClose}>
-    <form onSubmit={event => { event.preventDefault(); const cleaned = names.map(name => name.trim()); if (cleaned.some(name => !name) || new Set(cleaned.map(name => name.toLocaleLowerCase('pt-BR'))).size !== 10) { setError('Preencha os 10 nomes com valores diferentes.'); return; } onSave(cleaned); }}>
+  return <Modal title="Editar equipe" subtitle="Cadastre até 10 pessoas na equipe." onClose={onClose}>
+    <form onSubmit={event => { event.preventDefault(); const cleaned = names.map(name => name.trim()); if (cleaned.some(name => !name) || new Set(cleaned.map(name => name.toLocaleLowerCase('pt-BR'))).size !== cleaned.length) { setError('Preencha os nomes com valores diferentes.'); return; } onSave(cleaned); }}>
       <div className="team-form-grid">{names.map((name, index) => <label key={index}>Membro {String(index + 1).padStart(2, '0')}<input value={name} maxLength="80" required onChange={event => setNames(names.map((value, current) => current === index ? event.target.value : value))} /></label>)}</div>
+      {names.length < 10 && <button type="button" className="button secondary" onClick={() => setNames([...names, ''])}><Plus size={16} /> Adicionar membro</button>}
       <p className="field-hint">Ao alterar um nome, os itens atualmente atribuídos acompanham a mudança. O histórico permanece inalterado.</p>
       {error && <p className="form-message" role="alert">{error}</p>}
       <div className="modal-actions"><button type="button" className="button secondary" onClick={onClose}>Cancelar</button><button className="button primary" disabled={saving}>{saving ? 'Salvando...' : 'Salvar equipe'}</button></div>

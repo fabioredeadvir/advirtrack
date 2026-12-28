@@ -11,7 +11,7 @@ export function Modal({ title, subtitle, onClose, children, wide = false }) {
   return <div className="modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}><section className={`modal ${wide ? 'modal-wide' : ''}`} role="dialog" aria-modal="true" aria-label={title}><div className="modal-head"><div><h2>{title}</h2>{subtitle && <p>{subtitle}</p>}</div><button className="icon-button" onClick={onClose} aria-label="Fechar"><X size={20} /></button></div>{children}</section></div>;
 }
 
-export function Scanner({ onScan, onClose }) {
+export function Scanner({ onScan, onClose, prefix = 'ADV' }) {
   const videoRef = useRef(null);
   const [error, setError] = useState('');
   const [tag, setTag] = useState('');
@@ -40,7 +40,7 @@ export function Scanner({ onScan, onClose }) {
             context.drawImage(video, 0, 0, canvas.width, canvas.height);
             const image = context.getImageData(0, 0, canvas.width, canvas.height);
             const code = jsQR(image.data, image.width, image.height);
-            const match = code?.data.match(/ADV-\d+/i);
+            const match = code?.data.trim().match(/^[A-Z][A-Z0-9]{0,11}-\d+$/i);
             if (match) { onScan(match[0].toUpperCase()); return; }
           }
           frame = requestAnimationFrame(tick);
@@ -55,6 +55,6 @@ export function Scanner({ onScan, onClose }) {
   }, [onScan]);
   return <Modal title="Ler QR code" subtitle="Aponte a câmera para a etiqueta do equipamento." onClose={onClose}>
     <div className="scanner-video"><video ref={videoRef} playsInline muted /><div className="scanner-frame" />{error && <div className="scanner-error"><Camera size={24} /><span>{error}</span></div>}</div>
-    <form onSubmit={event => { event.preventDefault(); onScan(tag.trim().toUpperCase()); }}><label>Ou digite a tag manualmente<input value={tag} onChange={event => setTag(event.target.value)} placeholder="Ex.: ADV-001" pattern="[Aa][Dd][Vv]-[0-9]+" required /></label><button className="button primary full">Buscar equipamento</button></form>
+    <form onSubmit={event => { event.preventDefault(); onScan(tag.trim().toUpperCase()); }}><label>Ou digite a tag manualmente<input value={tag} onChange={event => setTag(event.target.value)} placeholder={`Ex.: ${prefix}-001`} pattern="[A-Za-z][A-Za-z0-9]{0,11}-[0-9]+" required /></label><button className="button primary full">Buscar equipamento</button></form>
   </Modal>;
 }

@@ -46,7 +46,7 @@ export default function Login() {
   }
 
   return <div className="login-page">
-    <div className="login-brand"><div className="brand-mark"><Box size={22} strokeWidth={2.2} /></div><span>Advir<span className="brand-light">Track</span><small>REDE ADVIR</small></span></div>
+    <div className="login-brand"><img className="brand-logo" src={`${import.meta.env.BASE_URL}logo.png`} alt="AdvirTrack — Rede Advir" /></div>
     <div className="login-layout">
       <section className="login-intro">
         <span className="eyebrow"><span className="eyebrow-dot" /> GESTÃO DE EQUIPAMENTOS</span>

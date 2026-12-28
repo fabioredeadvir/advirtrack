@@ -39,3 +39,6 @@
 [data-theme=dark] .print-label{background:#fff;color:#14243c;color-scheme:light}
 @media(max-width:760px){.settings-grid{grid-template-columns:1fr}.settings-card{padding:19px}.mobile-nav button{min-width:0;font-size:8px;padding:5px 2px}}
 @media print{[data-theme=dark] .print-label,[data-theme=dark] .print-label *{color-scheme:light}.print-label{background:#fff!important;color:#14243c!important}}
+.brand-logo{display:block;width:136px;max-width:100%;height:auto;border-radius:11px;background:#0b1423;box-shadow:0 6px 18px #072a6024}.login-brand .brand-logo{width:132px}.sidebar .brand{display:flex;align-items:flex-start;flex-direction:column;gap:4px}.sidebar .brand small{margin:3px 0 0;overflow-wrap:anywhere}.sidebar .workspace-label{margin-top:25px}
+@media(max-width:760px){.login-brand .brand-logo{width:112px}}
+[data-theme=dark] .login-intro h1 em,[data-theme=dark] .eyebrow,[data-theme=dark] .overline{color:#82b9ff}

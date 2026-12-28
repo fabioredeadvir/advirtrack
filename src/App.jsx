@@ -18,7 +18,7 @@ const timeLabel = value => new Date(value).toLocaleTimeString('pt-BR', { hour: '
 const initials = name => (name || 'Equipe').split(' ').filter(Boolean).map(part => part[0]).slice(0, 2).join('').toUpperCase();
 
 function Brand({ organization }) {
-  return <div className="brand"><div className="brand-mark"><Box size={22} strokeWidth={2.2} /></div><span>Advir<span className="brand-light">Track</span><small>{organization}</small></span></div>;
+  return <div className="brand"><img className="brand-logo" src={`${import.meta.env.BASE_URL}logo.png`} alt="AdvirTrack — Rede Advir" /><small>{organization}</small></div>;
 }
 function Status({ value }) { return <span className={`status ${statusClass[value] || ''}`}><i />{value === 'Manutenção' ? 'Manutenção' : value}</span>; }
 function ItemIcon({ category }) { const Icon = categoryIcons[category] || Box; return <span className={`item-icon icon-${categories.indexOf(category)}`}><Icon size={22} strokeWidth={1.8} /></span>; }

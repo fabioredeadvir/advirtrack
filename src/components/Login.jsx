@@ -2,12 +2,15 @@ import { useState } from 'react';
 import { ArrowRight, Box, Eye, EyeOff, LockKeyhole, Mail, UserRound } from 'lucide-react';
 import { resetPassword, signIn, signUp } from '../lib/firebase';
 
+const TEAM_INVITE_CODE = 'MARANATA';
+
 export default function Login() {
   const [mode, setMode] = useState('login');
   const [name, setName] = useState('');
   const [resume, setResume] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [inviteCode, setInviteCode] = useState('');
   const [visible, setVisible] = useState(false);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -16,6 +19,7 @@ export default function Login() {
     event.preventDefault();
     setMessage('');
     if (mode === 'register' && name.trim().length < 2) { setMessage('Informe seu nome completo.'); return; }
+    if (mode === 'register' && inviteCode.trim().toUpperCase() !== TEAM_INVITE_CODE.trim().toUpperCase()) { setMessage('Código de convite inválido. Solicite o código à coordenação da Rede Advir.'); return; }
     setBusy(true);
     try {
       if (mode === 'register') await signUp(name.trim(), email.trim(), password, resume);
@@ -58,6 +62,7 @@ export default function Login() {
         <p>{mode === 'login' ? 'Entre para acompanhar seu almoxarifado.' : 'Cadastre seus dados para acessar o almoxarifado.'}</p>
         <form onSubmit={handleSubmit}>
           {mode === 'register' && <label>Nome completo<div className="input-icon"><UserRound size={17} /><input type="text" placeholder="Seu nome completo" value={name} onChange={event => setName(event.target.value)} autoComplete="name" minLength="2" maxLength="100" required /></div></label>}
+          {mode === 'register' && <label>Código de Convite da Equipe<div className="input-icon"><LockKeyhole size={17} /><input type="text" placeholder="Digite o código de convite" value={inviteCode} onChange={event => setInviteCode(event.target.value)} required /></div></label>}
           <label>E-mail<div className="input-icon"><Mail size={17} /><input type="email" placeholder="seuemail@redeadvir.com" value={email} onChange={event => setEmail(event.target.value)} autoComplete="email" required /></div></label>
           <label>Senha<div className="input-icon"><LockKeyhole size={17} /><input type={visible ? 'text' : 'password'} placeholder="Digite sua senha" value={password} onChange={event => setPassword(event.target.value)} autoComplete={mode === 'register' ? 'new-password' : 'current-password'} minLength={mode === 'register' ? 6 : undefined} required /><button type="button" className="icon-button password-toggle" onClick={() => setVisible(!visible)} aria-label={visible ? 'Ocultar senha' : 'Mostrar senha'}>{visible ? <EyeOff size={18} /> : <Eye size={18} />}</button></div></label>
           {mode === 'login' ? <div className="forgot"><button type="button" className="text-button" onClick={handleReset}>Esqueci minha senha</button></div> : <div className="forgot"><button type="button" className="text-button" disabled={busy} onClick={() => { setResume(!resume); setMessage(resume ? '' : 'Informe os dados da conta já criada para concluir o cadastro.'); }}>{resume ? 'Criar uma nova conta' : 'Concluir cadastro iniciado'}</button></div>}
